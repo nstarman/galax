@@ -2175,9 +2175,12 @@ def test_limits_independent_of_units():
     analytic potential on 40 mixed lanes: SI, Gpc and AU equal kpc to 2e-5
     of the extent (lambda; measured 8e-6, 1 ulp) and 3e-13 D2 (nu_max;
     measured up to 1.1e-13 D2 on one lane on Linux and Windows CI).
-    The lane's lam_min tangent: jacfwd = jacrev in kpc and SI. (SI's is not
-    kpc's scaled to 1e-6: lam_min - D2 is known to 1 ulp in ~350 there, and
-    F' at the root moves with it.)
+    The lane's lam_min tangent: jacfwd = jacrev in kpc and SI, to 1e-8 of
+    its largest entry. (SI's is not kpc's scaled to 1e-6: lam_min - D2 is
+    known to 1 ulp in ~350 there, and F' at the root moves with it. The
+    tangent matches an mpmath difference quotient only to 1e-3 of its
+    largest entry, and jacfwd and jacrev were measured to split by 2e-12 to
+    2e-9 of it, depending on how it is jitted.)
     """
     units = [("kpc", 1.0, 1.0), ("SI", 3.0856775814913673e19, 977.792221e3),
              ("Gpc", 1e-6, 1.0), ("AU", 2.0626480624709636e8, 1.0)]  # fmt: skip
@@ -2244,7 +2247,7 @@ def test_limits_independent_of_units():
 
     for _, L, V in units[:2]:
         s = np.array([L, L, L, V, V, V])
-        _jac_both(lmin_fn(L, V), jnp.asarray([w * s]))  # asserts jacfwd = jacrev
+        _jac_both(lmin_fn(L, V), jnp.asarray([w * s]), floor=1e-8)
 
 
 def _phi_hole(R, z):
