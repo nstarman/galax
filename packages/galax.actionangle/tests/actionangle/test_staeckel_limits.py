@@ -1695,8 +1695,8 @@ def test_axis_lz0_inside_foci_lam_max():
          2.0858244810666755),
         (_nfw(), [0, 0, -0.05, 0, 0, 0.2321470551386121], 0.25, 9.423453619130255),
         (hern, [0, 0, 999.0, 0, 0, 0.00899400614742016], 1e6, 1205302.5378224468),
-        # F'(D2) = -2.1e-11 by roundoff: 16 times the roundoff of the terms
-        # left after I_3 - f_nu cancels their lam Phi(0, 0)
+        # v_R = 0, so F'(D2) = 0 (it is 0.0 here); it was -2.1e-11 by roundoff
+        # while I_lam was I_3 - f_nu, whose lam Phi(0, 0) cancelled
         (hern, [0, 0, 831.129945041045, 0, 0, 0.01830386526917468], 1e6,
          1220947.9004422508),
     ]  # fmt: skip
@@ -1711,6 +1711,60 @@ def test_axis_lz0_inside_foci_lam_max():
     cd = [2952.881377, 53050739.53, -0.15083246]  # mpmath d/dz, d/dv_z, d/dD2
     for J in (Jf, Jr):
         np.testing.assert_allclose(J[0, 0, [2, 5, 6]], cd, rtol=1e-6)
+
+
+def test_axis_inside_foci_central_point_mass():
+    """A central point mass, on or next to the axis inside the foci (D2 = 4).
+
+    Kepler and MW2022 plus a 4e6 Msun black hole, at R = 0, 2e-12 and 2e-9,
+    against mpmath (Kepler's Phi exact, MW2022's in float64), with I_lam
+    and I_nu formed as Phi |nu| + K and Phi lambda + K. These were the C++
+    I_3 - f_nu and I_3 - f_lambda, whose shared lambda Phi(rho, 0) is the
+    floored Phi(1e-30, 0) at R = 0: every lane here came out lam_max = nu_max
+    = D2 (Kepler nu_max 4 against 0.063 on the first row), and at R = 2e-9
+    nu_max was still off by 1e-6. lam_max and nu_max now match to 1e-10;
+    the fifth row (v_z = 0) is its own nu turning point, nu_max = z^2.
+    """
+    kep = gp.KeplerPotential(m_tot=u.Q(1e11, "Msun"), units="galactic")
+    bh = gp.KeplerPotential(m_tot=u.Q(4e6, "Msun"), units="galactic")
+    mwbh = gp.CompositePotential(disk=gp.MilkyWayPotential2022(), bh=bh)
+    w6s = jnp.asarray(
+        [
+            [0, 0, -0.25, 0, 0, -0.06],
+            [0, 0, 0.39, 3e-3, 0, 0.045],
+            [0, 0, 1.03, -0.014, 0, -0.067],
+            [0, 0, 1.43, 0.14, 0, -0.024],
+            [0, 0, 1.35, -0.02, 0, 0],
+            [2e-12, 0, 1.78, 0.029, 0, 0.009],
+            [2e-12, 0, -0.64, 0.31, 0, -0.096],
+            [2e-9, 0, -0.96, -9.3e-4, 0, 0.117],
+        ]
+    )
+    refs = [  # (pot, mpmath lam_max, mpmath nu_max) per row
+        (
+            kep,
+            [4.0, 4.000001186864332, 4.00047803652646, 4.133882686330078,
+             4.00218969938514, 4.01058277699876, 4.062428972895598,
+             4.000001716039335],
+            [0.06262522949620347, 0.15236737629758884, 1.0718870107548113,
+             2.0484190287941852, 1.8225, 3.169402999392743, 0.41493873066906106,
+             0.949124182284183],
+        ),
+        (
+            mwbh,
+            [4.0, 4.000059904478019, 4.009155332820181, 5.831838515486585,
+             4.026248561487717, 4.0803019275673815, 16.085706562537638,
+             4.000040475938343],
+            [0.07065246894932545, 0.16310613168338056, 1.215984213642783,
+             2.066176185053493, 1.8225, 3.1748917783397927, 0.5077260693064083,
+             1.3984686290347612],
+        ),
+    ]  # fmt: skip
+    for pot, lmax, numax in refs:
+        lim = _limits_fn(pot)(w6s, jnp.full(len(w6s), 4.0))
+        np.testing.assert_array_equal(lim.lam_min, 4.0)
+        np.testing.assert_allclose(lim.lam_max, lmax, rtol=1e-10, atol=0)
+        np.testing.assert_allclose(lim.nu_max, numax, rtol=1e-10, atol=0)
 
 
 @pytest.mark.parametrize("name", ["kk", "mn", "nfw"])
