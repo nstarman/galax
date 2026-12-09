@@ -144,8 +144,7 @@ def integrals_of_motion(
     the plane, which cancels in the differences. Inside the foci on the z
     axis rho is 0, so that term is Phi at the centre (at the `_off_axis`
     floor), and a central point mass makes it large enough that the
-    differences keep no digits. K is the C++ kinetic term of I_3, (z
-    v_phi)^2 + (R v_z - z v_R)^2 + D2 v_z^2 over 2.
+    differences keep no digits. K is the C++ kinetic term of I_3.
 
     lambda-dot and sigma-dot come from one ``jax.jvp`` of `prolsph`. R = 0
     takes the C++ convention v_R = |v_xy| (NaN-free); K is written in

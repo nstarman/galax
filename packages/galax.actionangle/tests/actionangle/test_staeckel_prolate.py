@@ -126,12 +126,10 @@ def _cpp_reference(phi, w6, D2):
 
 
 # I_lam, I_nu: the direct forms and the Cartesian kinetic term equal the C++
-# differences of I_3, f_lambda and f_nu, to rtol_I of the size of their terms
-# (MN to 1e-14; KK measured 1.1e-14)
-@pytest.mark.parametrize(
-    ("pot", "rtol_I"), [(_kk(), 1e-12), (_mn(), 1e-14)], ids=["kk", "mn"]
-)
-def test_F_vanishes_consistency(pot, rtol_I):
+# differences of I_3, f_lambda and f_nu, to 1e-15 of the size of their terms
+# (measured <= 1.5e-16 for KK and MN)
+@pytest.mark.parametrize("pot", [_kk(), _mn()], ids=["kk", "mn"])
+def test_F_vanishes_consistency(pot):
     phi = _phi(pot)
     iom_fn = jax.jit(lambda w: integrals_of_motion(phi, w, D2))
     for w6 in _w6s(12):
@@ -141,7 +139,7 @@ def test_F_vanishes_consistency(pot, rtol_I):
         for k in ("E", "Lz", "lam", "absnu", "lamdot"):
             np.testing.assert_allclose(getattr(iom, k), ref[k], rtol=1e-12, err_msg=k)
         for k in ("I_lam", "I_nu"):
-            atol = rtol_I * ref["I_size"]
+            atol = 1e-15 * ref["I_size"]
             np.testing.assert_allclose(getattr(iom, k), ref[k], rtol=0, atol=atol)
         # sigma-dot = nudot / (2 sqrt|nu|)
         np.testing.assert_allclose(

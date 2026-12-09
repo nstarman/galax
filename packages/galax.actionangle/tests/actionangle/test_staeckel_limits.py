@@ -1716,14 +1716,12 @@ def test_axis_inside_foci_central_point_mass():
     """A central point mass, on or next to the axis inside the foci (D2 = 4).
 
     Kepler and MW2022 plus a 4e6 Msun black hole, at R = 0, 2e-12 and 2e-9,
-    against mpmath (Kepler's Phi exact, MW2022's in float64), with I_lam
-    and I_nu formed as Phi |nu| + K and Phi lambda + K. These were the C++
-    I_3 - f_nu and I_3 - f_lambda, whose shared lambda Phi(rho, 0) is Phi
-    at the centre (the `_off_axis` floor) at R = 0: every lane here came out
-    lam_max = nu_max = D2 (Kepler nu_max 4 against 0.063 on the first row),
-    and at R = 2e-9 Kepler's lam_max was still off by 2e-6. lam_max and
-    nu_max now match to 1e-10; the fifth row (v_z = 0) is its own nu
-    turning point, nu_max = z^2.
+    against mpmath (Kepler's Phi exact, MW2022's in float64). With I_lam
+    and I_nu as the C++ differences (see `integrals_of_motion`) every R = 0
+    row came out lam_max = nu_max = D2 (Kepler nu_max 4 against 0.063 on
+    the first row), and at R = 2e-9 Kepler's lam_max was still off by
+    2e-6. lam_max and nu_max now match to 1e-10; the fifth row (v_z = 0)
+    is its own nu turning point, nu_max = z^2.
     """
     kep = gp.KeplerPotential(m_tot=u.Q(1e11, "Msun"), units="galactic")
     bh = gp.KeplerPotential(m_tot=u.Q(4e6, "Msun"), units="galactic")
