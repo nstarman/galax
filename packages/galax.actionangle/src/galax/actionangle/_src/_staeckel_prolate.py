@@ -101,8 +101,8 @@ class IOM(NamedTuple):
 
     E: Array
     Lz: Array
-    I_lam: Array  # I_3 - f_nu = Phi |nu| + K, the I of F on the lambda branch
-    I_nu: Array  # I_3 - f_lambda = Phi lambda + K, on the nu branch
+    I_lam: Array  # F's I, lambda branch
+    I_nu: Array  # F's I, nu branch
     lamdot: Array
     sigdot: Array
     lam: Array
@@ -142,9 +142,10 @@ def integrals_of_motion(
     branch (C++). Both are formed directly, as Phi |nu| + K and Phi lambda +
     K: the C++ I_3, f_lambda and f_nu each carry lambda Phi(rho, 0), Phi in
     the plane, which cancels in the differences. Inside the foci on the z
-    axis rho is 0, and with a central point mass that term was the floored
-    Phi(1e-30, 0), so the differences lost every digit. K is the C++ kinetic
-    term of I_3, (z v_phi)^2 + (R v_z - z v_R)^2 + D2 v_z^2 over 2.
+    axis rho is 0, so that term is Phi at the centre (at the `_off_axis`
+    floor), and a central point mass makes it large enough that the
+    differences keep no digits. K is the C++ kinetic term of I_3, (z
+    v_phi)^2 + (R v_z - z v_R)^2 + D2 v_z^2 over 2.
 
     lambda-dot and sigma-dot come from one ``jax.jvp`` of `prolsph`. R = 0
     takes the C++ convention v_R = |v_xy| (NaN-free); K is written in

@@ -279,12 +279,12 @@ def find_limits(Fz: Fset, iom: IOM, phi_inf: Array) -> Limits:
     # At lam = D2 (the axis inside the foci) F'(D2) is O(v_R^2), and with a
     # small v_R it is a sum of terms that cancel: `dF_lam`'s limit E D2 -
     # L_z^2/2 - I_lam - (D2 - |nu|) Phi(0, sigma), with E D2 = (Phi + T) D2
-    # and I_lam = Phi |nu| + K. Their size is 2 |Phi| D2 + T D2 + K + L_z^2/2,
-    # bounded here by S_D2 with Phi4[2] (Phi at D2 (1 + D2_SIDE), next to the
-    # point) for Phi: T <= |E| + |Phi| and K <= |I_lam| + |Phi| D2. Within
-    # SNAP_NOISE x eps of S_D2 F' is set to 0, so the edge sides below and
-    # the nudge do not follow its sign, which changes with jit, the batch
-    # and the AD mode.
+    # and I_lam = Phi |nu| + K. Their size is 2 |Phi| D2 + T D2 + K + L_z^2/2;
+    # S_D2 is 3/4 to 5/2 times that, with Phi4[2] (Phi at D2 (1 + D2_SIDE),
+    # next to the point) for Phi (T <= |E| + |Phi|, K <= |I_lam| + |Phi| D2
+    # and the reverse). Within SNAP_NOISE x eps of S_D2 F' is set to 0, so
+    # the edge sides below and the nudge do not follow its sign, which
+    # changes with jit, the batch and the AD mode.
     at_D2 = ~(lam > D2)
     S_D2 = jnp.abs(E * D2) + jnp.abs(iom.I_lam) + 3 * jnp.abs(Phi4[2]) * D2 + Lz2 / 2
     dfl = jnp.where(at_D2 & (jnp.abs(dfl) <= SNAP_NOISE * eps * S_D2), 0.0, dfl)
