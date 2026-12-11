@@ -5,7 +5,9 @@ from importlib.metadata import entry_points
 import astropy.units as apyu
 import pytest
 
+import quaxed.numpy as jnp
 import unxt as u
+from unxt.quantity import AllowValue
 
 import galax.potential as gp
 
@@ -53,3 +55,69 @@ def test_registration_actually_happened() -> None:
     # so this also catches a conversion that silently produced nan.
     assert got.shape == ()
     assert float(got.value) < 0
+
+
+@pytest.fixture
+def bar() -> gp.AbstractPotential:
+    """Build a time-dependent potential, so a wrongly scaled ``t`` shows."""
+    return gp.MonariEtAl2016BarPotential(
+        R0=u.Q(8, "kpc"),
+        v0=u.Q(220, "km/s"),
+        Rb=u.Q(3.5, "kpc"),
+        Omega=u.Q(52.2, "km/(s kpc)"),
+        units="galactic",
+    )
+
+
+Q_APY = apyu.Quantity([[8.0, 1.0, 0.5], [6.0, 2.0, 0.3]], "kpc")
+T_APY = apyu.Quantity([1.0, 2.0], "Gyr")  # 1000 Myr, not 1 Myr
+
+
+@pytest.mark.parametrize("method", ["potential", "density", "gradient", "hessian"])
+def test_astropy_time_keyword_matches_positional(
+    bar: gp.AbstractPotential, method: str
+) -> None:
+    """``t=`` as a keyword must reach the astropy overload, as positional does.
+
+    Regression: the keyword-only array overloads were jitted, which turned the
+    astropy inputs into tracers, so they were evaluated as bare arrays (unitless,
+    t read as being in the potential's units).
+    """
+    fn = getattr(bar, method)
+    want = fn(Q_APY, T_APY)
+    got = fn(Q_APY, t=T_APY)
+
+    assert isinstance(got, u.quantity.AbstractQuantity)
+    assert u.dimension_of(got) == u.dimension_of(want)
+    assert got.shape == want.shape
+    assert jnp.allclose(
+        u.ustrip(AllowValue, want.unit, got), u.ustrip(AllowValue, want.unit, want)
+    )
+
+
+def test_astropy_call_matches_potential(bar: gp.AbstractPotential) -> None:
+    """``pot(q, t)`` returns what ``pot.potential(q, t)`` does."""
+    want = bar.potential(Q_APY, T_APY)
+    got = bar(Q_APY, T_APY)
+
+    assert isinstance(got, u.quantity.AbstractQuantity)
+    assert got.unit == bar.units["specific energy"]
+    assert jnp.allclose(
+        u.ustrip(AllowValue, want.unit, got), u.ustrip(AllowValue, want.unit, want)
+    )
+
+
+def test_astropy_time_is_converted_to_potential_units(
+    bar: gp.AbstractPotential,
+) -> None:
+    """The time unit matters: 1 Gyr and 1000 Myr agree, 1 Gyr and 1 Myr do not."""
+    gyr = bar.potential(Q_APY, t=apyu.Quantity(1.0, "Gyr"))
+    myr = bar.potential(Q_APY, t=apyu.Quantity(1000.0, "Myr"))
+    wrong = bar.potential(Q_APY, t=apyu.Quantity(1.0, "Myr"))
+
+    assert jnp.allclose(
+        u.ustrip(AllowValue, gyr.unit, myr), u.ustrip(AllowValue, gyr.unit, gyr)
+    )
+    assert not jnp.allclose(
+        u.ustrip(AllowValue, gyr.unit, wrong), u.ustrip(AllowValue, gyr.unit, gyr)
+    )

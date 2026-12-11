@@ -258,7 +258,6 @@ class AbstractPotential(eqx.Module, metaclass=ModuleMeta):
         """
         return api.potential(self, *args, **kwargs)
 
-    @ft.partial(jax.jit)
     def __call__(self, *args: Any) -> Any:
         """Compute the potential energy at the given position(s).
 

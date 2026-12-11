@@ -47,11 +47,12 @@ def potential(
 
 
 # TODO: consider "*#batch 1" for t
+# Not jitted and returns Any: this only forwards ``t`` positionally, and a jit would
+# turn array-subclass inputs (astropy Quantity) into tracers before they dispatch.
 @dispatch  # special-case Array input to not return Quantity
-@ft.partial(jax.jit, inline=True)
 def potential(
     pot: AbstractPotential, xyz: gt.XYZArrayLike, /, *, t: gt.BBtLikeSz0 | None = None
-) -> gt.BBtSz0:
+) -> Any:
     return api.potential(pot, xyz, t)
 
 
@@ -101,10 +102,9 @@ def gradient(
 
 # TODO: consider "*#batch 1" for t
 @dispatch  # special-case Array input to not return Quantity
-@ft.partial(jax.jit, inline=True)
 def gradient(
     pot: AbstractPotential, xyz: gt.XYZArrayLike, /, *, t: gt.BBtLikeSz0 | None = None
-) -> gt.BBtSz3:
+) -> Any:
     return api.gradient(pot, xyz, t)
 
 
@@ -185,10 +185,9 @@ def laplacian(
 
 # TODO: consider "*#batch 1" for t
 @dispatch  # special-case Array input to not return Quantity
-@ft.partial(jax.jit, inline=True)
 def laplacian(
     pot: AbstractPotential, xyz: gt.XYZArrayLike, /, *, t: gt.BBtLikeSz0 | None = None
-) -> gt.BBtSz0:
+) -> Any:
     return api.laplacian(pot, xyz, t)
 
 
@@ -240,10 +239,9 @@ def density(
 
 # TODO: consider "*#batch 1" for t
 @dispatch  # special-case Array input to not return Quantity
-@ft.partial(jax.jit, inline=True)
 def density(
     pot: AbstractPotential, xyz: gt.XYZArrayLike, /, *, t: gt.BBtLikeSz0 | None = None
-) -> gt.BBtSz0:
+) -> Any:
     return api.density(pot, xyz, t)
 
 
@@ -295,10 +293,9 @@ def hessian(
 
 # TODO: consider "*#batch 1" for t
 @dispatch  # special-case Array input to not return Quantity
-@ft.partial(jax.jit, inline=True)
 def hessian(
     pot: AbstractPotential, xyz: gt.XYZArrayLike, /, *, t: gt.BBtLikeSz0 | None = None
-) -> gt.BBtSz33:
+) -> Any:
     return api.hessian(pot, xyz, t)
 
 
