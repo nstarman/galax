@@ -8,6 +8,7 @@ __all__ = [
     "harmonic_oscillator_actions_angles_freqs",
     "isochrone_actions_angles_freqs",
     "o2gf_actions_angles_freqs",
+    "staeckel_fudge",
     "staeckel_fudge_delta",
 ]
 
@@ -16,6 +17,7 @@ from ._src.api import (
     harmonic_oscillator_actions_angles_freqs,
     isochrone_actions_angles_freqs,
     o2gf_actions_angles_freqs,
+    staeckel_fudge,
     staeckel_fudge_delta,
 )
 from ._src.o2gf import O2GFResult
