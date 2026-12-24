@@ -1770,7 +1770,7 @@ def test_axis_inside_foci_central_point_mass():
             out = jnp.stack([lim.lam_max, lim.nu_max])
             return out, out
 
-        _, Jr, _ = _jac_both(lmax_numax, w7s, rtol=1e-9)
+        _, Jr, _ = _jac_both(lmax_numax, w7s)
         w7, f = w7s[2], jax.jit(lmax_numax)
         for i in (2, 5):  # z, v_z
             cd = (f(w7.at[i].add(1e-4))[0] - f(w7.at[i].add(-1e-4))[0]) / 2e-4
@@ -2567,3 +2567,58 @@ def test_lam_limits_converged_large_D2(phi, d2, w6, key, ref):
     jit and in eager mode.
     """
     _assert_modes(phi, d2, [w6], key, ref, 1e-13)
+
+
+def test_zz_probe_point_mass_split():
+    """PROBE (scratch branch only): jacfwd vs jacrev ratios, failing to print them."""
+    kep = gp.KeplerPotential(m_tot=u.Q(1e11, "Msun"), units="galactic")
+    bh = gp.KeplerPotential(m_tot=u.Q(4e6, "Msun"), units="galactic")
+    mwbh = gp.CompositePotential(mw=gp.MilkyWayPotential2022(), bh=bh)
+    w6s = jnp.asarray(
+        [
+            [0, 0, -0.25, 0, 0, -0.06],
+            [0, 0, 0.39, 3e-3, 0, 0.045],
+            [0, 0, 1.03, -0.014, 0, -0.067],
+            [0, 0, 1.43, 0.14, 0, -0.024],
+            [0, 0, 1.35, -0.02, 0, 0],
+            [2e-12, 0, 1.78, 0.029, 0, 0.009],
+            [2e-12, 0, -0.64, 0.31, 0, -0.096],
+            [2e-9, 0, -0.96, -9.3e-4, 0, 0.117],
+        ]
+    )
+    w7s = jnp.concat([w6s, jnp.full((len(w6s), 1), 4.0)], axis=1)
+    msg = []
+    for name, pot in (("kep", kep), ("mwbh", mwbh)):
+
+        def aux(w, p=pot):
+            lim, _ = _live_limits(p, w[:6], w[6])
+            out = jnp.stack([lim.lam_max, lim.nu_max])
+            return out, out
+
+        def noaux(w, p=pot):
+            lim, _ = _live_limits(p, w[:6], w[6])
+            return jnp.stack([lim.lam_max, lim.nu_max])
+
+        for fn_name, jf, jr in (
+            (
+                "has_aux (the test)",
+                jax.jit(jax.vmap(jax.jacfwd(aux, has_aux=True)))(w7s)[0],
+                jax.jit(jax.vmap(jax.jacrev(aux, has_aux=True)))(w7s)[0],
+            ),
+            (
+                "no aux",
+                jax.jit(jax.vmap(jax.jacfwd(noaux)))(w7s),
+                jax.jit(jax.vmap(jax.jacrev(noaux)))(w7s),
+            ),
+        ):
+            Jf, Jr = np.asarray(jf), np.asarray(jr)
+            scale = np.max(np.abs(Jf), axis=(0, 2))[:, None]
+            d = np.abs(Jf - Jr)
+            for rtol in (1e-10, 1e-9):
+                r = d / (rtol * np.abs(Jf) + 1e-12 * scale + 1e-300)
+                i = np.unravel_index(np.argmax(r), r.shape)
+                msg.append(
+                    f"{name} {fn_name} rtol={rtol:.0e}: "
+                    f"max ratio {r.max():.3g} at {i}, abs {d[i]:.3g}"
+                )
+    pytest.fail("\n".join(msg))
