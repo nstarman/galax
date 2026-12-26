@@ -125,6 +125,7 @@ NOT_PER_POTENTIAL = {
     "ops",
     "papers",
     "params",
+    "solvers",
     "plot",
     "scf",
 }
