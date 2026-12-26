@@ -40,6 +40,7 @@ nav = [
     "how-to/fixed-step-orbit-hessians.md",
     "how-to/choose-an-anisotropy-model.md",
     "how-to/load-an-exp-expansion.md",
+    "how-to/evolve-rigid-bodies-with-dynamical-friction.md",
   ] },
   { "Explanation" = [
     "explanation/index.md",
@@ -62,6 +63,10 @@ nav = [
     "reference/potential/papers.md",
     "reference/api/orbits/summaries.md",
     "reference/api/orbits/dynamical-friction.md",
+    { "N-body" = [
+      "reference/api/nbody/index.md",
+      "reference/api/nbody/rigid-body-field.md",
+    ] },
     "reference/api/potential/mass-models.md",
     { "Potential kernel modules" = [
       "reference/api/potential/harmonicoscillator.md",

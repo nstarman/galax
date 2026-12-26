@@ -39,6 +39,13 @@ function or class, look in the [reference](../reference/index.md).
   `ScanAdjoint`, saving every k-th step with `saveat=`, and Hessians with
   respect to the initial conditions.
 
+## N-body
+
+- [How to evolve rigid bodies with dynamical friction](evolve-rigid-bodies-with-dynamical-friction.md):
+  galaxies such as the Milky Way and the LMC as rigid potentials, with the
+  coupling, the Coulomb logarithm, the velocity dispersion and a mass that
+  changes with time.
+
 ## Distribution functions
 
 - [How to choose an anisotropy model](choose-an-anisotropy-model.md): the
